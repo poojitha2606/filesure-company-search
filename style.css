@@ -1,4 +1,4 @@
-
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 :root {
     --background: #F7F8FA;
     --card: #FFFFFF;
@@ -57,3 +57,18 @@
     background: #EEF0F3;
     color: var(--muted);
 }
+body {
+  margin: 0 auto; max-width: 860px; padding: 24px 16px;
+  background: #F7F8FA; color: #14213D;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif; line-height: 1.5;
+}
+h1 { font-size: 2rem; font-weight: 600; margin: 0 0 16px; }
+input, select, button {
+  font: inherit; padding: 12px 14px; border-radius: 8px;
+  border: 1px solid #D9DEE7; background: #FFFFFF; color: #14213D;
+}
+input { width: 100%; box-sizing: border-box; }
+select { margin: 12px 8px 12px 0; }
+button { background: #1F4FD8; border-color: #1F4FD8; color: #FFFFFF; cursor: pointer; }
+a { color: #1F4FD8; }
+:focus-visible { outline: 3px solid #1F4FD8; outline-offset: 2px; }
