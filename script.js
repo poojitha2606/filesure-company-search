@@ -307,34 +307,22 @@ function renderCompanies() {
     }
 
     companyTable.innerHTML = filtered.map(company => {
-        const status = company.status.toLowerCase();
+const status = company.status.toLowerCase().trim();
 
-        let statusClass = "status-other";
+let statusClass = "status-other";
 
-if (status.includes("active")) {
-    statusClass = "status-badge";
+if (status.includes("liquidation")) {
+    statusClass = "status-liquidation";
 } else if (
-    status.includes("inactive") ||
-    status.includes("strike") ||
-    status.includes("closed") ||
-    status.includes("dissolved")
+    status.includes("strike off") ||
+    status.includes("struck off")
 ) {
-    statusClass = "status-badge status-inactive";
+    statusClass = "status-inactive";
+} else if (status.includes("amalgamated")) {
+    statusClass = "status-amalgamated";
+} else if (status.includes("active")) {
+    statusClass = "status-active";
 }
-
-
-        
-
-        if (status.includes("active")) {
-            statusClass = "status-badge";
-        } else if (
-            status.includes("inactive") ||
-            status.includes("strike") ||
-            status.includes("closed") ||
-            status.includes("dissolved")
-        ) {
-            statusClass = "status-badge status-inactive";
-        }
 
         return `
             <tr>
