@@ -311,6 +311,20 @@ function renderCompanies() {
 
         let statusClass = "status-other";
 
+if (status.includes("active")) {
+    statusClass = "status-badge";
+} else if (
+    status.includes("inactive") ||
+    status.includes("strike") ||
+    status.includes("closed") ||
+    status.includes("dissolved")
+) {
+    statusClass = "status-badge status-inactive";
+}
+
+
+        
+
         if (status.includes("active")) {
             statusClass = "status-badge";
         } else if (
