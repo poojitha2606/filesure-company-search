@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="FileSure - Professional Company Information Search">
+    <title>FileSure | Company Intelligence</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="nav-container">
+        <a href="#" class="brand">
+            <span class="brand-icon">F</span>
+            <span>FileSure<span class="brand-dot">.</span></span>
+        </a>
+
+        <nav>
+            <a href="#search" class="active">Company Search</a>
+            <a href="#results">Directory</a>
+        </nav>
+
+        <div class="nav-right">
+            <span class="system-indicator"></span>
+            <span>Registry Portal</span>
+        </div>
+    </div>
+</header>
+
+<main>
+    <section class="hero" id="search">
+        <div class="hero-content">
+            <div class="eyebrow">
+                <span class="eyebrow-line"></span>
+                COMPANY INTELLIGENCE PLATFORM
+            </div>
+
+            <h1>Find the company.<br>
+                <span>Know the details.</span>
+            </h1>
+
+            <p class="hero-description">
+                Search company records, verify registration details
+                and explore corporate information from one place.
+            </p>
+
+            <div class="search-panel">
+                <div class="search-top">
+                    <label for="searchType">SEARCH BY</label>
+                    <select id="searchType">
+                        <option value="all">All company fields</option>
+                        <option value="name">Company Name</option>
+                        <option value="number">Company Number</option>
+                        <option value="oldname">Previous Company Name</option>
+                    </select>
+                </div>
+
+                <div class="search-row">
+                    <span class="search-icon">⌕</span>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Enter company name, number or previous name..."
+                        autocomplete="off"
+                    >
+                    <button id="searchBtn" class="search-button">
+                        Search <span>→</span>
+                    </button>
+                </div>
+
+                <div class="search-footer">
+                    <span>Search across available company records</span>
+                    <span>Secure Registry Search</span>
+                </div>
+            </div>
+
+            <div class="hero-note">
+                <span>✓</span> Search by company name, number and historical names
+            </div>
+        </div>
+    </section>
+
+    <section class="directory-section" id="results">
+
+        <div class="section-heading">
+            <div>
+                <div class="eyebrow dark-eyebrow">CORPORATE DATABASE</div>
+                <h2>Company Directory</h2>
+                <p>Explore and filter available company records.</p>
+            </div>
+
+            <div class="database-status">
+                <span class="status-dot"></span>
+                <span id="databaseStatus">Loading database...</span>
+            </div>
+        </div>
+
+        <div class="filter-panel">
+            <div class="filter-heading">
+                <div>
+                    <strong>Refine your search</strong>
+                    <p>Use filters to narrow down company records.</p>
+                </div>
+                <button id="resetBtn" class="reset-button">↺ Reset filters</button>
+            </div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="stateFilter">STATE</label>
+                    <select id="stateFilter">
+                        <option value="">All States</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="statusFilter">COMPANY STATUS</label>
+                    <select id="statusFilter">
+                        <option value="">All Statuses</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-toolbar">
+            <div>
+                <h3>Search Results</h3>
+                <p id="resultSummary">Waiting for database...</p>
+            </div>
+
+            <div class="record-count">
+                <strong id="resultCount">0</strong>
+                <span>RECORDS FOUND</span>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>COMPANY DETAILS</th>
+                        <th>COMPANY NUMBER</th>
+                        <th>PREVIOUS NAME</th>
+                        <th>STATE</th>
+                        <th>INCORPORATION DATE</th>
+                        <th>STATUS</th>
+                        <th>PAID-UP CAPITAL</th>
+                    </tr>
+                </thead>
+                <tbody id="companyTable">
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            Loading company records...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-footer">
+            <span id="tableInfo">Displaying available records</span>
+            <span>Company Intelligence Portal</span>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="footer-inner">
+        <a href="#" class="brand footer-brand">
+            <span class="brand-icon">F</span>
+            <span>FileSure<span class="brand-dot">.</span></span>
+        </a>
+        <p>Company Intelligence & Information Search</p>
+        <span>© 2026 FileSure</span>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
