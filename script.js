@@ -240,123 +240,105 @@ function initializeFilters() {
         statusFilter.add(new Option(status, status));
     });
 }
+// Words that almost every company has, so they are ignored
+const COMMON_WORDS = ["private", "pvt", "limited", "ltd"];
 
-// Search and filter company records
-function getFilteredCompanies() {
-    const query = searchInput.value.trim().toLowerCase();
-    const type = searchType.value;
-    const selectedState = stateFilter.value;
-    const selectedStatus = statusFilter.value;
+function toWords(text) {
+    return text.toLowerCase().split(/[^a-z0-9]+/)
+        .filter(word => word && !COMMON_WORDS.includes(word));
+}
 
-    return companies.filter(company => {
+// Number of typing mistakes between two words (swapped letters count as one)
+function editDistance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
 
-        const name = company.name.toLowerCase();
-        const number = company.number.toLowerCase();
-        const oldname = company.oldname.toLowerCase();
-
-        let matchesSearch = true;
-
-        if (query) {
-            if (type === "name") {
-                matchesSearch = name.includes(query);
-            } else if (type === "number") {
-                matchesSearch = number.includes(query);
-            } else if (type === "oldname") {
-                matchesSearch = oldname.includes(query);
-            } else {
-                matchesSearch =
-                    name.includes(query) ||
-                    number.includes(query) ||
-                    oldname.includes(query);
+    for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+                d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
             }
         }
-
-        const matchesState =
-            !selectedState || company.state === selectedState;
-
-        const matchesStatus =
-            !selectedStatus || company.status === selectedStatus;
-
-        return matchesSearch && matchesState && matchesStatus;
-    });
+    }
+    return d[a.length][b.length];
 }
 
-// Display company results
-function renderCompanies() {
-    const filtered = getFilteredCompanies();
+// Lower score is better. null means no match.
+function wordScore(typed, words) {
+    const allowed = typed.length >= 8 ? 2 : typed.length >= 4 ? 1 : 0;
+    let best = null;
 
-    resultCount.textContent = filtered.length.toLocaleString("en-IN");
+    for (const word of words) {
+        let score = null;
+        if (word === typed) score = 0;
+        else if (word.startsWith(typed)) score = 0.5;
+        else if (!/\d/.test(typed)) {
+            const distance = editDistance(typed, word);
+            if (distance <= allowed) score = distance;
+        }
+        if (score !== null && (best === null || score < best)) best = score;
+    }
+    return best;
+}
 
-    resultSummary.textContent =
-        `Showing ${filtered.length} of ${companies.length} company records`;
+// Every typed word must match some word in the text
+function textScore(typedWords, text) {
+    const words = toWords(text);
+    let total = 0;
 
-    tableInfo.textContent =
-        `Displaying ${filtered.length} matching records`;
+    for (const typed of typedWords) {
+        const score = wordScore(typed, words);
+        if (score === null) return null;
+        total += score;
+    }
+    return total;
+}
 
-    if (filtered.length === 0) {
-        companyTable.innerHTML = `
-            <tr>
-                <td colspan="7" class="empty-state">
-                    <strong>No matching companies found.</strong>
-                    <br><br>
-                    Try another company name, number or filter.
-                </td>
-            </tr>
-        `;
-        return;
+function searchScore(company, query, type) {
+    const typedWords = toWords(query);
+    const scores = [];
+
+    if (type === "all" || type === "number") {
+        const typed = query.replace(/[^a-z0-9]/gi, "").toLowerCase();
+        const number = company.number.toLowerCase();
+        if (typed && number.includes(typed)) scores.push(0);
+        else if (typed.length >= 18 && editDistance(typed, number) <= 2) scores.push(2);
     }
 
-    companyTable.innerHTML = filtered.map(company => {
-const status = company.status.toLowerCase().trim();
+    // Only "private limited" typed: match it as plain text
+    if (!typedWords.length) {
+        const plain = query.toLowerCase();
+        if (/[a-z0-9]/.test(plain) && company.name.toLowerCase().includes(plain)) scores.push(1);
+    } else {
+        if (type === "all" || type === "name") {
+            const score = textScore(typedWords, company.name);
+            if (score !== null) scores.push(score);
+        }
+        if (type === "all" || type === "oldname") {
+            const score = textScore(typedWords, company.oldname);
+            if (score !== null) scores.push(score + 0.2);
+        }
+    }
 
-let statusClass = "status-other";
-
-if (status.includes("liquidation")) {
-    statusClass = "status-liquidation";
-} else if (
-    status.includes("strike off") ||
-    status.includes("struck off")
-) {
-    statusClass = "status-inactive";
-} else if (status.includes("amalgamated")) {
-    statusClass = "status-amalgamated";
-} else if (status.includes("active")) {
-    statusClass = "status-active";
+    return scores.length ? Math.min(...scores) : null;
 }
 
-        return `
-            <tr>
-                <td>
-                    <span class="company-name">
-                        ${escapeHTML(company.name || "Not available")}
-                    </span>
-                    <span class="company-label">
-                        Registered Company
-                    </span>
-                </td>
+// Search and filter company records, best matches first
+function getFilteredCompanies() {
+    const query = searchInput.value.trim();
+    const type = searchType.value;
+    const state = stateFilter.value;
+    const status = statusFilter.value;
 
-                <td>
-                    <span class="company-number">
-                        ${escapeHTML(company.number || "—")}
-                    </span>
-                </td>
-
-                <td>${escapeHTML(company.oldname || "—")}</td>
-                <td>${escapeHTML(company.state || "—")}</td>
-                <td>${escapeHTML(company.date || "—")}</td>
-
-                <td>
-                    <span class="${statusClass}">
-                        ${escapeHTML(company.status || "Unknown")}
-                    </span>
-                </td>
-
-                <td>${escapeHTML(company.capital || "—")}</td>
-            </tr>
-        `;
-    }).join("");
+    return companies
+        .filter(c => (!state || c.state === state) && (!status || c.status === status))
+        .map(company => ({ company, score: query ? searchScore(company, query, type) : 0 }))
+        .filter(result => result.score !== null)
+        .sort((a, b) => a.score - b.score)
+        .map(result => result.company);
 }
-
 // Search button
 searchBtn.addEventListener("click", renderCompanies);
 
