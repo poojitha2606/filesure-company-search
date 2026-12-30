@@ -1,245 +1,70 @@
-
-const searchInput = document.getElementById("searchInput");
-const searchType = document.getElementById("searchType");
-const searchBtn = document.getElementById("searchBtn");
-const stateFilter = document.getElementById("stateFilter");
-const statusFilter = document.getElementById("statusFilter");
-const resetBtn = document.getElementById("resetBtn");
-
-const companyTable = document.getElementById("companyTable");
-const resultCount = document.getElementById("resultCount");
-const resultSummary = document.getElementById("resultSummary");
-const databaseStatus = document.getElementById("databaseStatus");
-const tableInfo = document.getElementById("tableInfo");
+const $ = id => document.getElementById(id);
+const searchInput = $("searchInput"), searchType = $("searchType"), searchBtn = $("searchBtn");
+const stateFilter = $("stateFilter"), statusFilter = $("statusFilter"), resetBtn = $("resetBtn");
+const companyTable = $("companyTable"), resultCount = $("resultCount");
+const resultSummary = $("resultSummary"), databaseStatus = $("databaseStatus"), tableInfo = $("tableInfo");
 
 let companies = [];
 
 // Safely display dataset values in HTML
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
 }
 
 // Convert CSV text into rows, supporting quoted values
 function parseCSV(text) {
     const rows = [];
-    let row = [];
-    let cell = "";
-    let quoted = false;
-
-    text = text.replace(/^\uFEFF/, "");
+    let row = [], cell = "", quoted = false;
+    text = text.replace(/^\uFEFF/, "") + "\n";
 
     for (let i = 0; i < text.length; i++) {
         const char = text[i];
-        const next = text[i + 1];
-
-        if (char === '"' && quoted && next === '"') {
-            cell += '"';
-            i++;
-        } else if (char === '"') {
-            quoted = !quoted;
-        } else if (char === "," && !quoted) {
+        if (char === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (char === '"') quoted = !quoted;
+        else if (char === "," && !quoted) { row.push(cell.trim()); cell = ""; }
+        else if (char === "\n" && !quoted) {
             row.push(cell.trim());
-            cell = "";
-        } else if ((char === "\n" || char === "\r") && !quoted) {
-            if (char === "\r" && next === "\n") i++;
-            row.push(cell.trim());
-
-            if (row.some(value => value !== "")) {
-                rows.push(row);
-            }
-
-            row = [];
-            cell = "";
-        } else {
-            cell += char;
-        }
+            if (row.some(value => value !== "")) rows.push(row);
+            row = []; cell = "";
+        } else cell += char;
     }
-
-    if (cell !== "" || row.length > 0) {
-        row.push(cell.trim());
-        rows.push(row);
-    }
-
     return rows;
 }
 
-// Normalize column headings
-function normalizeHeader(header) {
-    return header.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-// Find the correct column even if the CSV header has variations
-function findColumn(headers, aliases) {
-    return headers.findIndex(header => {
-        const normalized = normalizeHeader(header);
-        return aliases.some(alias =>
-            normalized === normalizeHeader(alias)
-        );
-    });
-}
-
-// Convert CSV records into company objects
+// Columns: company_number, name, old_name, state, incorporated, status, paid_up_capital_inr
 function prepareCompanies(rows) {
-    if (!rows.length) {
-        throw new Error("The CSV file is empty.");
-    }
-
-    const headers = rows[0];
-
-    const columns = {
-        name: findColumn(headers, [
-            "Company Name", "Name", "Company"
-        ]),
-        number: findColumn(headers, [
-            "Company Number", "Company No",
-            "CIN", "Registration Number"
-        ]),
-        oldname: findColumn(headers, [
-            "Old Name", "Previous Name",
-            "Former Name", "Old Company Name"
-        ]),
-        state: findColumn(headers, [
-            "State", "Registered State"
-        ]),
-        date: findColumn(headers, [
-            "Incorporation Date", "Incorporated",
-            "Date of Incorporation"
-        ]),
-        status: findColumn(headers, [
-            "Status", "Company Status"
-        ]),
-        capital: findColumn(headers, [
-            "Paid-up Capital", "Paid Up Capital",
-            "Paidup Capital", "Paid-up Capital INR"
-        ])
-    };
-
-    const missing = Object.entries(columns)
-        .filter(([key, index]) => index === -1)
-        .map(([key]) => key);
-
-    if (missing.length) {
-        throw new Error(
-            "Missing required CSV columns: " + missing.join(", ") +
-            ". Please check your column headings."
-        );
-    }
-
-    return rows.slice(1).map(row => ({
-        name: row[columns.name] || "",
-        number: row[columns.number] || "",
-        oldname: row[columns.oldname] || "",
-        state: row[columns.state] || "",
-        date: row[columns.date] || "",
-        status: row[columns.status] || "",
-        capital: row[columns.capital] || ""
-    })).filter(company =>
-        company.name || company.number
-    );
+    return rows.slice(1).map(([number, name, oldname, state, date, status, capital]) =>
+        ({ number, name, oldname, state, date, status, capital }));
 }
 
-// Load company dataset
 async function loadDatabase() {
     try {
-        databaseStatus.textContent = "Loading database...";
-
         const response = await fetch("companies.csv");
+        if (!response.ok) throw new Error("Could not load companies.csv");
 
-        if (!response.ok) {
-            throw new Error("Could not load companies.csv");
-        }
-
-        const csvText = await response.text();
-        const rows = parseCSV(csvText);
-
-        companies = prepareCompanies(rows);
-
+        companies = prepareCompanies(parseCSV(await response.text()));
         initializeFilters();
-        databaseStatus.textContent =
-            `${companies.length} company records loaded`;
-
-        databaseStatus.previousElementSibling.style.background = "#18a66a";
-
+        databaseStatus.textContent = `${companies.length} company records loaded`;
         renderCompanies();
-
     } catch (error) {
         console.error(error);
-
         databaseStatus.textContent = "Database not loaded";
-        companyTable.innerHTML = `
-            <tr>
-                <td colspan="7" class="empty-state">
-                    ${escapeHTML(error.message)}
-                    <br><br>
-                    Select your CSV file to load the database.
-                </td>
-            </tr>
-        `;
-
-        showFilePicker();
+        companyTable.innerHTML = `<tr><td colspan="7" class="empty-state">
+            We could not load the company list. Please refresh the page.</td></tr>`;
     }
 }
 
-// Allow manual CSV upload if automatic loading fails
-function showFilePicker() {
-    const picker = document.createElement("input");
-    picker.type = "file";
-    picker.accept = ".csv";
-    picker.id = "csvUpload";
-    picker.style.marginTop = "15px";
-
-    const section = document.querySelector(".database-status");
-    section.after(picker);
-
-    picker.addEventListener("change", async event => {
-        const file = event.target.files[0];
-        if (!file) return;
-
-        try {
-            const text = await file.text();
-            companies = prepareCompanies(parseCSV(text));
-            initializeFilters();
-            databaseStatus.textContent =
-                `${companies.length} company records loaded`;
-            renderCompanies();
-            picker.remove();
-        } catch (error) {
-            databaseStatus.textContent = "Invalid CSV file";
-            alert(error.message);
-        }
-    });
-}
-
-// Populate state and status dropdowns
+// Fill the state and status dropdowns
 function initializeFilters() {
-    const states = [...new Set(
-        companies.map(c => c.state.trim()).filter(Boolean)
-    )].sort();
-
-    const statuses = [...new Set(
-        companies.map(c => c.status.trim()).filter(Boolean)
-    )].sort();
-
-    stateFilter.innerHTML =
-        '<option value="">All States</option>';
-
-    statusFilter.innerHTML =
-        '<option value="">All Statuses</option>';
-
-    states.forEach(state => {
-        stateFilter.add(new Option(state, state));
-    });
-
-    statuses.forEach(status => {
-        statusFilter.add(new Option(status, status));
-    });
+    const fill = (select, key) =>
+        [...new Set(companies.map(c => c[key]).filter(Boolean))].sort()
+            .forEach(value => select.add(new Option(value, value)));
+    fill(stateFilter, "state");
+    fill(statusFilter, "status");
 }
+
 // Words that almost every company has, so they are ignored
 const COMMON_WORDS = ["private", "pvt", "limited", "ltd"];
 
@@ -339,33 +164,69 @@ function getFilteredCompanies() {
         .sort((a, b) => a.score - b.score)
         .map(result => result.company);
 }
-// Search button
+
+// Display company results
+function renderCompanies() {
+    const filtered = getFilteredCompanies();
+    const count = filtered.length;
+
+    resultCount.textContent = count.toLocaleString("en-IN");
+    resultSummary.textContent = `Showing ${count} of ${companies.length} company records`;
+    tableInfo.textContent = `Displaying ${count} matching records`;
+
+    if (count === 0) {
+        const hasFilter = stateFilter.value || statusFilter.value;
+        const hint = hasFilter
+            ? "Press “Reset filters” and search again."
+            : "Check the spelling, type fewer words, or try the old name or company number.";
+
+        companyTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty-state">
+                    <strong>No matching companies found.</strong><br><br>${hint}
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    const statusClasses = {
+        "active": "status-active",
+        "strike off": "status-inactive",
+        "under liquidation": "status-liquidation",
+        "amalgamated": "status-amalgamated"
+    };
+
+    companyTable.innerHTML = filtered.map(company => {
+        const statusClass = statusClasses[company.status.toLowerCase()] || "status-other";
+        const capital = company.capital
+            ? Number(company.capital).toLocaleString("en-IN")
+            : "—";
+
+        return `
+            <tr>
+                <td><span class="company-name">${escapeHTML(company.name)}</span></td>
+                <td><span class="company-number">${escapeHTML(company.number)}</span></td>
+                <td>${escapeHTML(company.oldname || "—")}</td>
+                <td>${escapeHTML(company.state)}</td>
+                <td>${escapeHTML(company.date)}</td>
+                <td><span class="${statusClass}">${escapeHTML(company.status)}</span></td>
+                <td>${escapeHTML(capital)}</td>
+            </tr>
+        `;
+    }).join("");
+}
+
 searchBtn.addEventListener("click", renderCompanies);
+searchInput.addEventListener("input", renderCompanies);   // Enter also works: results are live
+[searchType, stateFilter, statusFilter].forEach(el => el.addEventListener("change", renderCompanies));
 
-// Live search
-searchInput.addEventListener("input", renderCompanies);
-
-// Update results when filters change
-searchType.addEventListener("change", renderCompanies);
-stateFilter.addEventListener("change", renderCompanies);
-statusFilter.addEventListener("change", renderCompanies);
-
-// Reset all filters
 resetBtn.addEventListener("click", () => {
     searchInput.value = "";
     searchType.value = "all";
     stateFilter.value = "";
     statusFilter.value = "";
-
     renderCompanies();
 });
 
-// Press Enter to search
-searchInput.addEventListener("keydown", event => {
-    if (event.key === "Enter") {
-        renderCompanies();
-    }
-});
-
-// Start application
 loadDatabase();
