@@ -1,0 +1,59 @@
+
+:root {
+    --background: #F7F8FA;
+    --card: #FFFFFF;
+
+    --navy: #14213D;
+    --text: #14213D;
+    --muted: #556070;
+
+    --blue: #1F4FD8;
+    --light-blue: #EEF2FF;
+
+    --border: #D9DEE7;
+
+    --active: #137A4B;
+    --strike-off: #B42318;
+    --liquidation: #9A5B00;
+    --amalgamated: #5B4B9A;
+
+    --white: #FFFFFF;
+}
+
+
+/* Professional company status badges */
+
+.status-badge {
+    display: inline-block;
+    padding: 6px 11px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #E7F4ED;
+    color: var(--active);
+}
+
+.status-active {
+    background: #E7F4ED;
+    color: var(--active);
+}
+
+.status-inactive {
+    background: #FDECEC;
+    color: var(--strike-off);
+}
+
+.status-liquidation {
+    background: #FFF3DB;
+    color: var(--liquidation);
+}
+
+.status-amalgamated {
+    background: #F0EDFA;
+    color: var(--amalgamated);
+}
+
+.status-other {
+    background: #EEF0F3;
+    color: var(--muted);
+}
